@@ -17,7 +17,7 @@ class WorkShift {
   final String note;
 
   int get spanMinutes => math.max(0, end.difference(start).inMinutes);
-  int get paidMinutes => math.max(0, spanMinutes - breakMinutes);
+  int get paidMinutes => spanMinutes - breakMinutes.clamp(0, spanMinutes).toInt();
 
   /// Night work is 22:00-06:00; break duration is proportionally allocated.
   /// Actual paid night minutes can differ when the true break timing is known.
