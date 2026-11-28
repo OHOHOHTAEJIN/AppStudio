@@ -36,6 +36,20 @@ void main() {
     expect(premium.totalKrw, 108360);
   });
 
+  test('invalid persisted break cannot inflate paid time or make it negative', () {
+    WorkShift shift(int minutes) => WorkShift(
+      id: 'boundary',
+      start: DateTime(2026, 11, 14, 22),
+      end: DateTime(2026, 11, 15, 6),
+      breakMinutes: minutes,
+    );
+    expect(shift(-60).paidMinutes, 480);
+    expect(shift(-60).estimatedNightMinutes, 480);
+    expect(calculateShiftPay(shift(-60), hourlyRate: 12000).baseKrw, 96000);
+    expect(shift(999).paidMinutes, 0);
+    expect(shift(999).estimatedNightMinutes, 0);
+  });
+
   test('records roundtrip and CSV encode', () {
     final sample = WorkShift(
       id: '3', start: DateTime(2026, 11, 14, 8),
