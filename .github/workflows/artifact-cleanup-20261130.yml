@@ -1,0 +1,76 @@
+name: 오래된 AppStudio 테스트 APK Artifact 일회성 정리
+on:
+  push:
+    branches: ['maintenance/artifact-cleanup-20261130']
+    paths: ['.github/workflows/artifact-cleanup-20261130.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/maintenance/artifact-cleanup-20261130' && github.repository == 'OHOHOHTAEJIN/AppStudio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 오래된 디버그 APK 세 건만 검증 후 삭제
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os,json,urllib.request,urllib.error,datetime
+          repo=os.environ['GITHUB_REPOSITORY']
+          assert repo=='OHOHOHTAEJIN/AppStudio'
+          def api(path,method='GET'):
+              req=urllib.request.Request('https://api.github.com/repos/'+repo+path,method=method,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  return json.load(r) if method=='GET' else r.status
+          def inventory():
+              result=[];page=1
+              while True:
+                  rows=api('/actions/artifacts?per_page=100&page='+str(page))['artifacts']
+                  result.extend(rows)
+                  if len(rows)<100:break
+                  page+=1
+              return {a['id']:a for a in result if not a['expired']}
+          targets={
+            14115732079:('appstudio-debug-apks-12',303164821,43599442490),
+            14114313166:('appstudio-debug-apks-11',283091380,43596807321),
+            14112687878:('appstudio-debug-apks-8',280921166,43591454715)
+          }
+          protected={
+            15240877502:'appstudio-release-arm64-18',
+            15240533685:'appstudio-android-symbols-18',
+            14119322037:'appstudio-android-symbols-17',
+            14119042321:'appstudio-release-arm64-17',
+            14118297030:'appstudio-debug-apks-13'
+          }
+          before=inventory()
+          # 모든 대상과 보호 대상의 이름, 용량, 실행 상태를 먼저 검증한다.
+          for aid,name in protected.items():
+              assert aid in before and before[aid]['name']==name,('protected artifact missing',aid)
+          now=datetime.datetime.now(datetime.timezone.utc)
+          for aid,(name,size,rid) in targets.items():
+              if aid not in before:continue
+              a=before[aid]
+              assert a['name']==name and a['size_in_bytes']==size
+              assert a['workflow_run']['id']==rid and a['workflow_run']['head_branch']=='main'
+              assert now-datetime.datetime.fromisoformat(a['created_at'].replace('Z','+00:00'))>datetime.timedelta(days=7)
+              run=api('/actions/runs/'+str(rid))
+              assert run['status']=='completed' and run['conclusion']=='success' and run['event']=='push' and run['path']=='.github/workflows/android-windows-build.yml'
+          for rid in (43604570467,46089181631,43607982171):
+              run=api('/actions/runs/'+str(rid))
+              assert run['status']=='completed' and run['conclusion']=='success'
+          print('CLEANUP_BEFORE='+json.dumps({'count':len(before),'bytes':sum(a['size_in_bytes'] for a in before.values())}))
+          removed=[]
+          for aid,(name,size,rid) in targets.items():
+              if aid not in before:continue
+              assert api('/actions/artifacts/'+str(aid),'DELETE')==204
+              removed.append({'id':aid,'name':name,'bytes':size})
+              print('DELETED='+json.dumps(removed[-1]))
+          after=inventory()
+          assert all(aid not in after for aid in targets)
+          assert all(aid in after and after[aid]['name']==name for aid,name in protected.items())
+          print('CLEANUP_RESULT='+json.dumps({'deleted_count':len(removed),'deleted_bytes':sum(a['bytes'] for a in removed),'after_count':len(after),'after_bytes':sum(a['size_in_bytes'] for a in after.values()),'protected_count':len(protected),'removed':removed}))
+          PY
