@@ -1,4 +1,4 @@
-name: shift_pay CI
+name: 근무시간·급여 계산기 빌드 및 검증
 on:
   push:
     branches: [main]

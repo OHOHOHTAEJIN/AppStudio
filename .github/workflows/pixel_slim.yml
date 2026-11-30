@@ -1,4 +1,4 @@
-name: pixel_slim CI
+name: 이미지 용량 압축 앱 빌드 및 검증
 on:
   push:
     branches: [main]

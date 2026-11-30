@@ -1,4 +1,4 @@
-name: AppStudio - Build Android on Home Windows
+name: 홈 Windows Android APK 빌드
 on:
   push:
     branches: [main]
