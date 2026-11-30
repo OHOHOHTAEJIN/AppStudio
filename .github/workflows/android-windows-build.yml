@@ -1,4 +1,4 @@
-name: 홈 Windows Android APK 빌드
+name: AppStudio 안드로이드 로컬 빌드
 on:
   push:
     branches: [main]
