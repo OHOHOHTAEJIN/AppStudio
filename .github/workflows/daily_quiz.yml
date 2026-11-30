@@ -1,4 +1,4 @@
-name: daily_quiz CI
+name: 일일 퀴즈 앱 빌드 및 검증
 on:
   workflow_dispatch:
 permissions:

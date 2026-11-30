@@ -1,4 +1,4 @@
-name: docu_snap CI
+name: 문서 스캔 앱 빌드 및 검증
 on:
   push:
     branches: [main]

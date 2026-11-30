@@ -1,4 +1,4 @@
-name: pulse_puzzle CI
+name: 퍼즐 앱 빌드 및 검증
 on:
   workflow_dispatch:
 permissions:
