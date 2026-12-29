@@ -36,8 +36,42 @@ def run(browser, apk):
     assert seen == allowed, allowed - seen
     assert page.title() == page.text_content('#menu h1') == '스카이라인'
     assert page.inner_text('#action') == '비행 시작'
+    page.tap('#openTour')
+    assert page.inner_text('#pair') == '인천 → 도쿄'
+    assert page.locator('#stops button:disabled').count() == 11
+    page.tap('#depart')
+    assert 'ICN → HND' in page.inner_text('#windReadout')
+    page.tap('#pause')
+    assert page.is_hidden('#extras')
+    page.tap('#home')
+    assert page.is_visible('#journey')
+    assert page.inner_text('#visited') == '0 / 12 구간 완료'
+    page.tap('#back')
+    page.tap('#openShop')
+    assert page.inner_text('#balance') == '400 CR'
+    page.tap('#models button:nth-child(3)')
+    assert page.is_disabled('#buy')
+    page.tap('#models button:nth-child(2)')
+    page.tap('#buy')
+    assert page.inner_text('#balance') == '400 CR'
+    assert page.inner_text('#buy') == '구매 후 장착'
+    page.tap('#buy')
+    assert page.inner_text('#balance') == '100 CR'
+    page.reload()
+    page.wait_for_selector('#start:enabled')
+    page.tap('#openShop')
+    assert page.inner_text('#model') == '블루 델타'
+    assert page.is_disabled('#buy')
+    page.tap('#models button:first-child')
+    page.tap('#buy')
+    assert page.inner_text('#balance') == '100 CR'
+    page.tap('#back')
     page.tap('#guide')
     assert '접지와 정지' in page.inner_text('#instructions')
+    page.tap('#policySwitch')
+    assert 'infor-ce' in page.inner_text('#policy')
+    page.tap('#policySwitch')
+    assert page.is_visible('#instructions')
     page.tap('#dismiss')
     page.tap('#start')
     assert page.inner_text('#phase') == '이륙 대기'
@@ -101,7 +135,7 @@ def run(browser, apk):
     page.wait_for_selector('#hud')
     assert page.inner_text('#hits') == '0'
     assert not errors, errors
-    print(f'APK 리소스 {len(seen)}개, 이륙 활주, 측풍 접근, 기어, 플랩, 링 도전, 시점, 소리, 동시 터치, 일시 정지, 재개, 충돌, 재시작 통과')
+    print(f'APK 리소스 {len(seen)}개, 투어 잠금, 상점 구매와 재장착, 이륙 활주, 측풍 접근, 기어, 플랩, 링 도전, 시점, 소리, 동시 터치, 일시 정지, 재개, 충돌, 재시작 통과')
 
 
 if __name__ == '__main__':

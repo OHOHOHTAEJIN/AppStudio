@@ -2,9 +2,9 @@
 
 ## 스카이라인
 
-[스카이라인](apps/skyline/README.md)은 두 공항을 직접 이착륙하는 오프라인 3D 비행 게임입니다. 착륙 연습과 링 도전, 낮과 황혼, 측풍을 지원합니다. Java와 WebGL 2로 구현한 독립 앱으로 Flutter 4종의 APK 일괄 빌드와 별도로 관리합니다.
+[스카이라인](apps/skyline/README.md)은 인천에서 출발해 열두 도시를 순서대로 도는 오프라인 3D 비행 게임입니다. 네 가지 제트기를 골라 공항 운항, 착륙 연습, 링 도전과 세계 투어를 즐길 수 있습니다. Java와 WebGL 2로 구현한 독립 앱으로 Flutter 4종의 APK 일괄 빌드와 별도로 관리합니다.
 
-- 패키지 `com.uikstudio.skyline`, 버전 `1.2.2 (5)`, 최소 API 26, 대상 API 36
+- 패키지 `com.uikstudio.skyline`, 버전 `1.3.0 (6)`, 최소 API 26, 대상 API 36
 - [전용 GitHub Actions](https://github.com/OHOHOHTAEJIN/AppStudio/actions/workflows/skyline.yml)에서 PR 검사와 자체 러너의 서명 작업을 분리합니다. 서명과 키 보관 방법은 [내부 테스트 빌드 안내](apps/skyline/README.md#play-내부-테스트용-aab)를 참고하세요.
 - AAB 빌드에는 Play Console 업로드나 테스트 트랙 배포가 포함되지 않습니다.
 

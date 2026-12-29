@@ -1,3 +1,4 @@
+import {fleet} from './career.js'
 import {makeGear} from './gear.js'
 import * as T from 'three'
 import {skyGLSL} from './scenery.js'
@@ -6,11 +7,11 @@ const {cos,sin,PI}=Math
 const wingTip=5.22
 
 // 동체와 수직미익의 도장. 좌표 단위는 기체 모델과 동일한 미터이다.
-function livery(fin) {
+function livery(fin,model=fleet[0]) {
     const image=document.createElement('canvas')
     image.width=image.height=fin?512:1536
     const c=image.getContext('2d')
-    const red='#d52420', coal='#1d2837', silver='#d5dce1', cream='#fff9ed'
+    const red=model.color, coal='#1d2837', silver=model.base, cream='#fff9ed'
     c.fillStyle=fin?red:silver
     c.fillRect(0,0,image.width,image.height)
     const shape=(points,fill,stroke,thickness=.012)=>{
@@ -33,7 +34,7 @@ function livery(fin) {
         ink(cream,0,2.21,4,.04)
         line([[2.96,.25],[3.33,2.24]],.022,'#151b23aa')
         c.save();c.scale(1,-1)
-        type('07',2.1,-1.35,.74,cream)
+        type(model.number,2.1,-1.35,.74,cream)
         type('스카이라인',2.07,-.49,.18,cream)
         c.restore()
     } else {
@@ -85,10 +86,21 @@ function livery(fin) {
             ink(coal,3.24,3.47,.53,2.22)
             c.restore()
         }
-        type('07',-1.22,-.05,.38,cream)
+        type(model.number,-1.22,-.05,.38,cream)
         type('VX',.75,-.03,.32,cream)
         ink('#3c4a5b',-.17,-.28,.34,.79)
         ink('#ffc04d',-.12,-.18,.24,.18)
+    }
+    if(!fin&&model.id){
+        for(const side of [-1,1]){
+            c.save();c.scale(side,1)
+            const t=model.tip
+            shape([[1.3,-1.22],[5.4,t-1.14],[5.5,t+.11],[4.73,t+.08],[1.35,-.41]],red)
+            line([[1.43,-1.33],[5.25,t-1.08]],.087,cream)
+            line([[1.5,-.38],[5.18,t+.22]],.06,coal)
+            if(model.id===3)shape([[1.2,-.75],[5.4,-2.33],[5.45,-.93],[4.81,-.88],[1.12,.05]],red)
+            c.restore()
+        }
     }
     const texture=new T.CanvasTexture(image)
     texture.flipY=false;texture.anisotropy=4
@@ -167,7 +179,7 @@ void main(){
 }`
 
 // 단면을 이어 붙여 날개와 동체의 두께가 부드럽게 변하도록 한다.
-function airframe(){
+function airframe(model=fleet[0]){
     const pos=[],indices=[],surfaces=[],colors=[]
     function loft(sections,point,kind,color=0xffffff,reverse=false,sides=32) {
         const first=pos.length/3
@@ -206,16 +218,41 @@ function airframe(){
     body(0,[[-1.36,.459,.482,.587],[-.97,.502,.415,.61],[-.05,.4,.235,.614],[1.5,.32,.136,.463],[2.9,.24,.108,.291],[3.7,.125,.063,.21]])
     const nozzle=(x,z1,r1,z2,r2,color,kind=2)=>body(x,[[z1,r1,r1,-.115],[z2,r2,r2,-.115]],kind,color)
     for(const s of [-1,1]){
-        foil(s,[[.42,.05,-3.57,2.98,.42],[.94,.048,-2.23,2.41,.335],[1.33,.045,-1.43,2.23,.232],
-           [2,.036,-.863,2.23,.158],[3.4,.044,.182,2.34,.114],[4.65,.068,1.11,2.48,.074],[5.2,.084,1.6,2.54,.045],[5.22,.087,1.65,2.49,.016]])
-        foil(s,[[1.416,.061,2.69,4.31,.094],[1.54,.03,2.73,4.46,.092],[3.27,-.113,4.02,4.81,.063],[3.45,-.116,4.25,4.78,.013]],false,6)
-        foil(s,[[.876,.163,.19,3.71,.14],[.941,.51,.99,3.77,.104],[1.337,1.547,2.11,3.98,.078],
-            [1.666,2.396,2.916,4.12,.044],[1.687,2.445,2.97,4.09,.012]],true,1)
+        if(model.id===0){
+            foil(s,[[.42,.05,-3.57,2.98,.42],[.94,.048,-2.23,2.41,.335],[1.33,.045,-1.43,2.23,.232],
+               [2,.036,-.863,2.23,.158],[3.4,.044,.182,2.34,.114],[4.65,.068,1.11,2.48,.074],[5.2,.084,1.6,2.54,.045],[5.22,.087,1.65,2.49,.016]])
+            foil(s,[[1.416,.061,2.69,4.31,.094],[1.54,.03,2.73,4.46,.092],[3.27,-.113,4.02,4.81,.063],[3.45,-.116,4.25,4.78,.013]],false,6)
+            foil(s,[[.876,.163,.19,3.71,.14],[.941,.51,.99,3.77,.104],[1.337,1.547,2.11,3.98,.078],
+                [1.666,2.396,2.916,4.12,.044],[1.687,2.445,2.97,4.09,.012]],true,1)
+        }else{
+            // 삼각익, 카나드를 단 후퇴익, 전진익을 각각 다른 단면으로 구성한다.
+            const profiles=[
+                null,
+                [[.5,.05,-3.2,3.8,.42],[1.6,.04,-1.87,3.6,.21],[5.2,.09,2.32,3.15,.045]],
+                [[.5,.05,-2.68,3.28,.42],[1.7,.05,-1.68,1.85,.22],[3.7,.08,1.27,2.9,.08],[5.2,.09,2.8,3.45,.036]],
+                [[.45,.05,-1.96,3.77,.42],[1.48,.025,-.69,3.04,.22],[5.2,.09,-1.99,-.75,.048]]
+            ]
+            foil(s,profiles[model.id])
+            if(model.id===1){
+                if(s===1)foil(1,[[0,.2,.23,4.36,.19],[0,1.31,1.52,4.35,.13],[0,2.86,3.14,4.37,.044]],true,1)
+                foil(s,[[5.14,.04,2.29,3.16,.045],[5.21,.73,2.79,3.12,.023]],true,1)
+            }else{
+                foil(s,[[.46,.25,-3.47,-1.9,.1],[2.13,.17,-2.03,-1.65,.04]],false,2)
+                if(model.id===2){
+                    foil(s,[[.88,.24,.36,3.81,.149],[1.12,2.57,2.51,4.1,.052]],true,1)
+                    foil(s,[[1.12,.06,2.9,4.32,.1],[2.88,.24,4.14,4.8,.025]],false,6)
+                }else{
+                    foil(s,[[.81,.1,1.21,4.22,.15],[2.94,1.94,3.57,4.46,.053]],true,1)
+                    foil(s,[[1.2,.06,2.2,4.22,.112],[3.37,-.04,2.34,3.34,.035]],false,6)
+                }
+            }
+        }
         const x=s*.895
         body(x,[[-2.005,.442,.41,-.213],[-1.75,.515,.492,-.17],[-.5,.613,.591,-.114],
             [.84,.649,.63,-.104],[1.9,.617,.613,-.114],[2.95,.576,.58,-.115],[3.25,.556,.55,-.115]])
         body(x,[[-2.01,.445,.415,-.213],[-2.04,.371,.371,-.213],[-1.2,.09,.09,-.192]],5,0x0e141d)
-        body(s*5.18,[[1.2,.012,.012,.084],[1.65,.072,.069,.084],[2.49,.056,.058,.084],[2.69,.025,.028,.084]],2,0x454d5c)
+        const tip=model.tip
+        body(s*5.18,[[tip-1.3,.012,.012,.084],[tip-.85,.072,.069,.084],[tip-.01,.056,.058,.084],[tip+.19,.025,.028,.084]],2,0x454d5c)
         nozzle(x,3.24,.555,3.68,.524,0x58545a)
         for(let j=0;j<4;j++) nozzle(x,3.27+j*.113,.561-j*.008,3.3+j*.113,.56-j*.008,0x232734)
         nozzle(x,3.66,.525,4.19,.458,0x191e27)
@@ -311,5 +348,18 @@ export function makeAircraft(panorama){
         }
         for(const plume of plumes)plume.scale.y=(.29+power*3.87)*flicker
     }
-    return {jet,update}
+    let current=0
+    function select(id){
+        if(id===current)return
+        const p=fleet[id]
+        shell.geometry.dispose()
+        shell.geometry=airframe(p)
+        uniforms.hull.value.dispose()
+        uniforms.fin.value.dispose()
+        uniforms.hull.value=livery(false,p)
+        uniforms.fin.value=livery(true,p)
+        for(const light of lamps)light.position.z=p.tip+.01
+        current=id
+    }
+    return {jet,update,select}
 }

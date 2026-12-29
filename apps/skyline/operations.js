@@ -58,7 +58,7 @@ function roll(s,dt,dx,dy,brake) {
     s.braking=brake
     if(brake)s.throttle=0
     const drag=.46+.00094*s.speed*s.speed
-    s.speed=max(0,s.speed+dt*(7.65*s.power-drag-(brake?7.8:0)))
+    s.speed=max(0,s.speed+dt*(7.65*s.power*(s.plane?.thrust??1)-drag-(brake?7.8*(s.plane?.brake??1):0)))
     s.yaw=approach(s.yaw,dx*.19,4,dt)
     s.vx=s.speed*sin(s.yaw)
     s.vt=s.speed*cos(s.yaw)
@@ -133,7 +133,7 @@ function airborne(s,dt,dx,dy,heightAt) {
     const bank=clamp((s.yaw-desiredYaw)*4.3,-.91,.91)
     s.rollRate+=((bank-s.bank)*65-13*s.rollRate)*dt
     s.bank+=dt*s.rollRate
-    s.yaw-=dt*9.81*Math.tan(s.bank)/max(25,s.speed)
+    s.yaw-=dt*9.81*(s.plane?.turn??1)*Math.tan(s.bank)/max(25,s.speed)
     const stallSpeed=36-6*s.flap
     s.stall=s.speed<stallSpeed
     const trim=.05
@@ -144,7 +144,7 @@ function airborne(s,dt,dx,dy,heightAt) {
     const cl=clamp(.08+.12*s.flap+5.65*alpha,-.46,1.24+.29*s.flap)
     const lift=9.81*(s.speed/37)**2*cl*(1-.45*smooth((alpha-.245)/.35))
     const drag=.38+s.speed**2*(.00113+.000192*s.gear+.00036*s.flap+.00028*cl*cl)
-    s.speed=clamp(s.speed+dt*(7.45*s.power-drag-9.81*sin(s.gamma)),9,95)
+    s.speed=clamp(s.speed+dt*(7.45*(s.power+max(0,s.power-.7)*((s.plane?.thrust??1)-1))-drag-9.81*sin(s.gamma)),9,95)
     const normal=lift*cos(s.bank)-9.81*cos(s.gamma)
     s.gamma=clamp(s.gamma+dt*clamp(normal/s.speed,-.64,.64),-.95,.54)
     s.load=approach(s.load,clamp(abs(s.rollRate)*.13+abs(s.bank)*.44+abs(normal)*.06,0,1),6,dt)

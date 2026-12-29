@@ -29,10 +29,10 @@ export function advance(s,dt,dx,dy,boost,target,heightAt) {
     s.rollRate+=((desiredBank-s.bank)*94-16*s.rollRate)*dt
     s.bank+=s.rollRate*dt
     // 선회와 상승 때의 속도 손실, 하강 가속을 적용한다.
-    s.yaw=approach(s.yaw,desiredYaw,2.7+abs(s.bank)*1.5,dt)
+    s.yaw=approach(s.yaw,desiredYaw,(2.7+abs(s.bank)*1.5)*(s.plane?.turn??1),dt)
     const prevPitch=s.pitch
     s.pitch=approach(s.pitch,desiredPitch,4.3,dt)
-    const throttle=39+29*s.power
+    const throttle=39+29*s.power*(s.plane?.thrust??1)
     s.speed=approach(s.speed,throttle-8.7*sin(s.pitch)-2.5*s.bank*s.bank,2.1,dt)
     s.load=approach(s.load,clamp(abs(s.rollRate)*.16+abs(s.bank)*.56+abs(s.pitch-prevPitch)/dt*.42,0,1),6,dt)
     s.climb=sin(s.pitch)*s.speed
