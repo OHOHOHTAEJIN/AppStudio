@@ -32,18 +32,29 @@
 | C | 조종석과 외부 시점 전환 |
 | Esc / Enter | 일시 정지 / 시작 또는 재개 |
 
+## Play 내부 테스트용 AAB
+
+[스카이라인 전용 작업](https://github.com/OHOHOHTAEJIN/AppStudio/actions/workflows/skyline.yml)은 PR에서 게임 테스트와 미서명 번들 검사를 실행합니다. 서명 작업은 `main`의 수동 실행에서만 `AppStudio-Win11` 자체 러너를 사용합니다. Google Play로 자동 게시하지 않습니다.
+
+1. Android SDK 플랫폼 36, 빌드 도구 35 또는 36, JDK 17 또는 21을 갖춘 기존 러너를 사용합니다. 앱 ID는 `com.uikstudio.skyline`입니다. 다음 업로드 전에 `AndroidManifest.xml`의 버전 코드를 올리고 버전 이름을 두 npm 파일과 일치시키세요.
+2. 기존 업로드 키가 있으면 서비스 계정에 `SKYLINE_UPLOAD_KEYSTORE` 경로와 `SKYLINE_STORE_PASSWORD`를 안전하게 설정합니다. 별칭이 `skyline-upload`와 다르면 `SKYLINE_UPLOAD_ALIAS`, 키 비밀번호가 별도라면 `SKYLINE_KEY_PASSWORD`도 지정합니다. 비밀값을 커밋하거나 수동 실행 입력에 넣지 마세요.
+3. 처음 등록하는 앱에 한해 기존 키가 없을 때만 `initialize_upload_key`를 선택합니다. 서비스 계정의 `%LOCALAPPDATA%\AppStudio\skyline`에 키 저장소와 해당 계정의 Windows DPAPI로 보호한 비밀번호를 만듭니다. 기존 폴더가 있으면 재생성하지 않습니다. 서비스 계정이나 PC를 교체하기 전에 별도 보안 저장소에 키와 복구 가능한 암호를 백업하세요. DPAPI 파일만 다른 PC에 복사하면 복호화할 수 없습니다.
+4. 성공한 작업에서 `skyline-play-internal-실행번호`를 받습니다. 서명된 `skyline-release.aab`, 공개 인증서, SHA-256 체크섬만 포함됩니다. 공개 저장소의 작업 산출물에 개인 키를 포함하지 않습니다. Google Play 앱 서명의 업로드 인증서와 대조한 후 AAB를 사용하세요.
+
+로컬에서는 이 폴더에서 `npm ci --ignore-scripts`, `npm test`, `npm run bundle` 순서로 진행합니다. SDK는 `ANDROID_HOME` 또는 아래의 로컬 SDK를 사용합니다. Google bundletool 1.18.3의 SHA-256을 확인한 후 실행합니다. 서명용 환경 변수를 지정한 상태에서 `npm run sign`을 실행하면 `jarsigner -verify -strict`와 `bundletool validate`를 통과한 결과가 `out/play/`에 생성됩니다.
+
 ## 테스트 APK 만들기
 
 Linux x86_64에서 Java 21 JDK, Node.js 22 이상, npm, curl, unzip, zip을 사용합니다. 프로젝트 폴더에서 아래 명령을 실행합니다.
 
 ```sh
-npm ci --no-audit --no-fund
+npm ci --ignore-scripts --no-audit --no-fund
 bash sdk.sh
 npm test
 npm run build
 ```
 
-Google Android SDK 플랫폼 36과 빌드 도구 36를 내려받아 공식 배포 목록의 체크섬과 비교합니다. 생성된 Skyline.apk는 로컬 테스트 키로 서명됩니다. 스토어 배포용 키로 사용하지 마세요. 소스에는 테스트 키가 포함되지 않습니다. 다른 키로 빌드한 APK를 설치하려면 기존 테스트 앱 제거가 필요할 수 있으며 이때 기록도 삭제됩니다.
+Google Android SDK 플랫폼 36과 빌드 도구 36을 내려받아 공식 배포 목록의 체크섬과 비교합니다. 생성된 Skyline.apk는 로컬 테스트 키로 서명됩니다. 스토어 배포용 키로 사용하지 마세요. 소스에는 테스트 키가 포함되지 않습니다. 다른 키로 빌드한 APK를 설치하려면 기존 테스트 앱 제거가 필요할 수 있으며 이때 기록도 삭제됩니다.
 
 브라우저에서는 빌드 후 `python3 -m http.server 3000 --bind 127.0.0.1 --directory out/assets`로 로컬 서버를 실행하고 `http://127.0.0.1:3000/`에 접속합니다. Android 앱은 별도 서버와 네트워크 연결이 필요 없습니다.
 

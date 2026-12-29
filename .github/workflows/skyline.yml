@@ -42,7 +42,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.repository == 'OHOHOHTAEJIN/AppStudio' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Windows, X64, appstudio-android]
     concurrency:
-      group: appstudio-windows-android
+      group: skyline-windows-play
       cancel-in-progress: false
     timeout-minutes: 30
     defaults:

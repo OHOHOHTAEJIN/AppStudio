@@ -1,4 +1,12 @@
-# AppStudio — 4개 실용 Android 앱
+# AppStudio — 실용 Android 앱 4종과 비행 게임
+
+## 스카이라인
+
+[스카이라인](apps/skyline/README.md)은 두 공항을 직접 이착륙하는 오프라인 3D 비행 게임입니다. 착륙 연습과 링 도전, 낮과 황혼, 측풍을 지원합니다. Java와 WebGL 2로 구현한 독립 앱으로 Flutter 4종의 APK 일괄 빌드와 별도로 관리합니다.
+
+- 패키지 `com.uikstudio.skyline`, 버전 `1.2.2 (5)`, 최소 API 26, 대상 API 36
+- [전용 GitHub Actions](https://github.com/OHOHOHTAEJIN/AppStudio/actions/workflows/skyline.yml)에서 PR 검사와 자체 러너의 서명 작업을 분리합니다. 서명과 키 보관 방법은 [내부 테스트 빌드 안내](apps/skyline/README.md#play-내부-테스트용-aab)를 참고하세요.
+- AAB 빌드에는 Play Console 업로드나 테스트 트랙 배포가 포함되지 않습니다.
 
 ## 최신 경량 Release APK 검증 — 2026-11-14
 
@@ -19,9 +27,9 @@
 **서명:** APK는 Release 모드로 빌드했지만 Flutter 생성 Android 호스트의 **테스트용(debug) 서명키**를 사용합니다. APK 서명 검증은 통과했으며 직접 설치용 테스트에 쓸 수 있습니다. **Play Store 제출용 서명된 AAB는 아닙니다.** 32비트 전용 Android 기기나 x86 에뮬레이터는 지원하지 않습니다.
 
 
-CoStock 및 유익창고 블로그와 독립적으로 운영하는 Flutter 모노레포입니다.
+CoStock 및 유익창고 블로그와 독립적으로 운영하는 Android 모노레포입니다.
 
-## 활성 앱 (자동 빌드 대상)
+## Flutter 앱 4종 (자동 APK 빌드 대상)
 
 | 앱 | Flutter 경로 | 제공 기능 |
 |---|---|---|
