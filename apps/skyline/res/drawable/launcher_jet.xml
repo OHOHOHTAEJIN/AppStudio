@@ -1,0 +1,4 @@
+<!-- 108dp 레이어의 대각선에 걸친 양 날개를 지름 66dp의 안전 영역 안에 배치한다. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="27.7%">
+    <bitmap android:src="@drawable/racing_jet" android:gravity="fill" android:filter="true" />
+</inset>

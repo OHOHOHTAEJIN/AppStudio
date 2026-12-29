@@ -1,0 +1,15 @@
+.sdk/
+node_modules/
+out/
+*.apk
+*.idsig
+*.jks
+__pycache__/
+*.aab
+*.apks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+.env*

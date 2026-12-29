@@ -1,0 +1,90 @@
+name: 스카이라인 비행 게임 빌드 및 검증
+on:
+  pull_request:
+    paths:
+      - 'apps/skyline/**'
+      - '.github/workflows/skyline.yml'
+  workflow_dispatch:
+    inputs:
+      initialize_upload_key:
+        description: 최초 등록 시에만 전용 업로드 키 생성 허용
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: 비행 테스트와 Android 번들 검사
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/skyline
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: 잠금 파일 기반 의존성 설치
+        run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: 비행과 이착륙 회귀 검사
+        run: npm test
+      - name: 서명 전용 키 없이 번들 생성 및 구조 검사
+        run: npm run bundle
+
+  release:
+    name: 자체 러너에서 Play 내부 테스트용 AAB 빌드 및 서명
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'OHOHOHTAEJIN/AppStudio' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64, appstudio-android]
+    concurrency:
+      group: skyline-windows-play
+      cancel-in-progress: false
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+        working-directory: apps/skyline
+    steps:
+      - name: 승인된 기본 브랜치 소스 준비
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          clean: true
+      - name: 빌드용 Node.js 준비
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: 기존 Windows Android SDK와 JDK 확인
+        working-directory: .
+        run: |
+          .\scripts\windows\detect-android-sdk.ps1
+          .\scripts\windows\detect-java.ps1
+      - name: 잠금 파일 기반 의존성 설치
+        run: npm.cmd ci --ignore-scripts --no-fund --no-audit
+      - name: 비행과 이착륙 회귀 검사
+        run: npm.cmd test
+      - name: 배포용 번들 생성 및 구조 검사
+        run: |
+          $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+          npm.cmd run bundle
+      - name: 전용 업로드 키로 서명하고 인증서 확인
+        env:
+          ALLOW_INIT: ${{ inputs.initialize_upload_key }}
+        run: |
+          $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+          .\tools\sign-windows.ps1 -InitializeKey:($env:ALLOW_INIT -eq 'true')
+      - name: 서명한 AAB와 공개 인증서 및 체크섬만 보관
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: skyline-play-internal-${{ github.run_number }}
+          path: |
+            apps/skyline/out/play/skyline-release.aab
+            apps/skyline/out/play/skyline-upload-cert.pem
+            apps/skyline/out/play/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

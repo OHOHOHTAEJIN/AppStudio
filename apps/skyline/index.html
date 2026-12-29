@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>스카이라인</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:#0c1725;color:white;font:600 3vh Arial,sans-serif;margin:0;overflow:hidden}
+canvas,section{position:absolute;inset:0}
+section{z-index:1}
+[hidden]{display:none!important}
+button{border:0;font:inherit;color:inherit;cursor:pointer}
+button:active{transform:scale(.96)}
+svg{fill:none;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;width:4.3vh;height:4.3vh}
+#menu{display:flex;flex-direction:column;align-items:start;justify-content:center;padding-left:max(7.5vw,env(safe-area-inset-left));background:linear-gradient(90deg,#051524ed,#09192a99 31%,transparent 66%)}
+#tag{display:flex;align-items:center;gap:2vh;letter-spacing:.43vh;color:#ffcc69;font-size:2.46vh}
+#tag::before{content:'';width:6.4vh;height:1.65vh;transform:skew(-24deg);background:repeating-linear-gradient(to right,#ffb936 0 24%,transparent 24% 34%)}
+h1{font:900 min(13.4vh,9.3vw)/1.1 "Noto Sans CJK KR",sans-serif;margin:1.8vh 0 3.4vh -.45vh;letter-spacing:-.018em;transform:skewX(-10deg);-webkit-text-stroke:.028em;text-shadow:0 .65vh 0 #06152255;white-space:nowrap}
+h1 span{color:#ffb839}
+p{font-size:3.24vh;margin:.5vh 0 6vh;line-height:1.76;font-weight:500;text-shadow:0 1px 4px #112439}
+#start{display:flex;align-items:center;justify-content:space-between;gap:8vh;background:#ffbb39;color:#0b1d31;font:bold 3.74vh Arial,sans-serif;border-radius:1.3vh;padding:2.8vh 4.3vh 2.8vh 5.2vh;box-shadow:0 .8vh 3vh #06172c33}
+#start:disabled{opacity:.7}
+#start svg{width:5vh}
+#best{margin-top:4vh;font-size:2.66vh;font-weight:500;color:#d9e1ea;display:flex;align-items:center;gap:1.4vh}
+#best b{color:white;font-variant-numeric:tabular-nums}
+#best svg{width:3.4vh;height:3.4vh;color:#ffbf4b}
+#sound,#pause,#view{position:absolute;top:max(4.6vh,env(safe-area-inset-top));right:5vw;background:#0b192aae;color:white;border:1px solid #fff5;font-size:2.86vh;border-radius:6vh;height:9vh;min-width:9vh;display:flex;justify-content:center;align-items:center;gap:1.3vh;padding:0;z-index:4}
+#sound{z-index:6}
+#pause{right:calc(5vw + 11vh)}
+#view{right:calc(5vw + 22vh);padding:0 3vh}
+#hud{background:radial-gradient(ellipse at center,transparent 50%,#00132820 82%,#03122275)}
+#stats{position:absolute;top:5vh;left:5vw;display:flex;align-items:center;gap:1.5vh;filter:drop-shadow(0 1px 3px #0009);font-size:4.4vh;font-style:italic;font-weight:bold;font-variant-numeric:tabular-nums}
+#stats svg{color:#ffba32;stroke-width:2.6}
+#stats small{font-size:2.8vh;opacity:.85}
+#score{border-left:.3vh solid #fffa;padding-left:2.6vh;margin-left:1.2vh}
+#track{position:absolute;top:7.5vh;width:24vw;height:.65vh;left:38vw;background:#0b1c3159;border-radius:.5vh;box-shadow:0 1px 1vh #ffffff27}
+i{display:block;background:#ffbf39;height:100%;position:relative}
+#progress:after{content:'';position:absolute;right:-.6vh;top:-.55vh;width:1.8vh;height:1.8vh;border-radius:50%;background:#fff;box-shadow:0 1px .5vh #0007}
+#pad,#boost{position:absolute;bottom:8vh;width:25vh;height:25vh;left:6vw;background:#09223844;border:1px solid #fffb;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 2vh #0c142643}
+#pad:before,#pad:after{content:'';position:absolute;inset:1.5vh 49.6%;background:#fff5}
+#pad:after{transform:rotate(90deg)}
+#nub{background:#fffa;width:10vh;height:10vh;border-radius:50%;z-index:1;box-shadow:0 1vh 2vh #0003}
+#boost{left:auto;right:6vw;width:21vh;height:21vh;border:.46vh solid #ffcb62;background:#0d20387a;color:white;padding:0;display:flex;flex-direction:column;justify-content:center;font:bold italic 2.84vh Arial}
+#boost svg{color:#ffcf6f;width:5.8vh;height:5.8vh;stroke-width:2.6}
+#boost div{width:56%;height:.9vh;background:#0006;margin:1.4vh 0 1vh}
+#boost.lit{background:#ed9824bf;box-shadow:0 0 3vh #ffab44aa}
+#notice{position:absolute;top:19%;width:100%;text-align:center;text-shadow:0 2px 5px #0009;font-size:4.2vh;font-style:italic;pointer-events:none}
+#meters{position:absolute;bottom:4.8vh;left:50%;transform:translateX(-50%);font:italic bold 4.5vh Arial,sans-serif;display:flex;align-items:baseline;gap:1.05vh;text-shadow:0 2px 6px #000b;font-variant-numeric:tabular-nums}
+#meters small{font-size:2.04vh;letter-spacing:.14vh}
+#meters b+small{margin-right:2vh}
+#alt{padding-left:3vh;border-left:1px solid #fffa}
+#sight{position:absolute;left:50%;top:50%;width:12vh;height:5vh;transform:translate(-50%,-50%);color:#9affdb;filter:drop-shadow(0 1px 2px #023329aa);stroke-width:1.45;pointer-events:none}
+#vector{position:absolute;left:50%;top:50%;width:8vh;height:4.5vh;transform:translate(-50%,-50%);color:#8affbe;filter:drop-shadow(0 1px 2px #061413);stroke-width:1.9;pointer-events:none}
+#hud.velocity #sight,#hud:not(.velocity) #vector{display:none}
+#bank{position:absolute;left:50%;top:50%;width:56vh;height:22vh;transform:translate(-50%,-50%);color:#afffe1aa;filter:drop-shadow(0 1px 1px #0329);stroke-width:1.05;pointer-events:none}
+#hud.inside #meters,#hud:not(.inside) #sight,#hud:not(.inside) #bank{display:none}
+#hud.inside #pad,#hud.inside #boost{opacity:.8}
+@media(max-aspect-ratio: 17/10){#track{width:17vw;left:35vw}#view{padding:0 1.5vh}#stats{gap:1vh;font-size:3.8vh}}
+#menu{padding-left:6vw;background:linear-gradient(90deg,#051524f5 0%,#07192bd6 25%,#0c1b2a70 46%,transparent 71%)}
+#tag{font-size:2.35vh}
+#modes,#options,#actions,#options button,.help-title{display:flex;align-items:center}
+#modes{padding:.72vh;border-radius:1.65vh;background:#0817269e;border:1px solid #d2eeff4d;gap:.35vh}
+#modes button,#options button,#home,#dismiss,#switches button{background:transparent;color:#e3ecf5;border-radius:1.14vh;font-size:2.85vh;padding:1.94vh 3vh}
+#modes button[aria-pressed=true]{background:#edf5fc;color:#102237}
+#message{font-size:3vh;line-height:1.63;margin:3.6vh 0 2.7vh;color:#f5f8fb}
+#message strong{color:#ffcf72}
+#options{gap:1.2vh;margin-bottom:3.7vh}
+#options button,#home,#dismiss{border:1px solid #ffffff64;background:#03122256;gap:1.05vh;font-weight:500;padding:1.48vh 2.3vh;font-size:2.7vh}
+#options svg{width:3.6vh;height:3.6vh;color:#ffcd70}
+#options button[aria-pressed=true]{border-color:#ffc865;background:#4b3c2fb3}
+#actions{gap:2vh}
+#start{font-size:3.5vh;padding:2.5vh 3.5vh 2.5vh 4.2vh;gap:8vh}
+#home{padding:2.94vh 4vh;background:#0b1e32c9}
+#best{margin-top:3vh;font-size:2.56vh}
+#help{z-index:9;display:grid;place-items:center;background:#030b17bf}
+#help article{width:min(84vw,143vh);background:#102338f7;border-radius:3vh;padding:4vh 5vh;border:1px solid #577183}
+.help-title{justify-content:space-between;font-size:4.2vh}
+#instructions{display:grid;grid-template-columns:1fr 1fr;gap:3.2vh 5vh;margin:3vh 0 1vh}
+#instructions div{color:#dae6f1;font-weight:400;line-height:1.55;font-size:2.84vh}
+#instructions b{display:block;color:#ffcd6d;margin-bottom:.5vh;font-size:3.04vh}
+#hud.airport #stats,#hud.airport #track,#hud.airport #boost,#hud:not(.airport) #ops,#hud:not(.airport) #rate,#hud:not(.airport) #rate+small{display:none}
+#ops{font-size:2.68vh;font-variant-numeric:tabular-nums}
+#status,#advice,#guidance,#thrust,#brake,#switches button,#windReadout{position:absolute;border-radius:1.6vh;background:#071931b8;box-shadow:0 .5vh 1.8vh #0001;border:1px solid #c9e0f044}
+#status{display:flex;gap:2.3vh;top:4.6vh;left:4vw;align-items:center;height:8.8vh;padding:0 2.55vh}
+#phase{color:#ffcb65;font-weight:700}
+#distance{font-size:2.65vh;letter-spacing:.1vh}
+#windReadout{left:4vw;top:14.7vh;padding:1vh 2vh;color:#cfedff;font-size:2.42vh}
+#advice{top:4.6vh;left:48%;transform:translateX(-50%);padding:0 2.34vh;display:flex;align-items:center;justify-content:center;white-space:nowrap;height:8.8vh;font-size:min(2.92vh,1.59vw);font-weight:600;max-width:42vw}
+#advice.warn{background:#782e1adb;color:#fff3db;border-color:#ffac61}
+#guidance{left:4vw;top:23vh;display:grid;gap:1.25vh;place-items:center;padding:2.2vh 2.4vh;min-width:22vh;font-size:2.7vh}
+#papi{display:flex;gap:1.23vh}
+#papi em{width:2.67vh;aspect-ratio:1;background:#ff4b31;border-radius:100%;box-shadow:0 0 1.2vh #ff4c2e80}
+#papi em.white{background:#fff;box-shadow:0 0 1.3vh #fff8}
+#centerline{font-size:2.48vh;color:#bde9ff}
+#thrust{bottom:29vh;right:4vw;display:flex;align-items:center;flex-direction:column;width:14vh;height:44vh;padding:1.6vh 0 3.6vh}
+#thrust span{font-size:2.4vh;color:#dbeafb}
+#percent{margin-top:.4vh;font-size:3.21vh}
+#rail{height:100%;margin-top:3.5vh;border-radius:.65vh;background:#ffffff50;width:1.56vh;position:relative}
+#rail:after{content:'';position:absolute;left:2.8vh;top:0;height:100%;width:1.76vh;background:repeating-linear-gradient(180deg,#fff8 0 1px,transparent 1px 10%)}
+#fill{position:absolute;bottom:0;background:#ffbd43;width:100%}
+#lever{position:absolute;bottom:0;left:50%;transform:translate(-50%,50%);height:4.43vh;width:10.4vh;border-radius:1.02vh;background:linear-gradient(#ffdf80,#ffa91b);box-shadow:0 3px 4px #031324;z-index:1}
+#lever:after{content:'';position:absolute;inset:43% 21%;background:#8d5109;border-radius:1vh}
+#brake{bottom:6vh;right:4vw;width:14vh;height:19.8vh;display:flex;flex-direction:column;align-items:center;gap:1.28vh;justify-content:center;border-color:#ffbea4aa;font-size:2.5vh}
+#brake svg{width:5.5vh;height:5.5vh;color:#ffb08c}
+#brake.lit{background:#bc4726}#brake:disabled{opacity:.48}
+#switches{position:absolute;bottom:6vh;right:calc(4vw + 15.8vh);display:grid;gap:1.5vh}
+#switches button{position:static;padding:0;display:flex;justify-content:center;gap:1vh;align-items:center;width:17vh;height:9.1vh;font-size:2.45vh}
+#switches b{color:#a1f7ca}#switches .transit{color:#ffc65b}
+#hud.airport #meters{bottom:4vh;display:flex;font-size:3.84vh;padding:1.2vh 2.3vh;align-items:baseline;background:#06142391;border-radius:1.23vh}
+#hud.inside.airport #meters{bottom:1.4vh;font-size:3.3vh;left:27%;background:#0008}
+#hud.inside.airport #meters b:not(#rate),#hud.inside.airport #meters small:not(:last-child){display:none}
+#hud.airport #meters small{margin-right:.85vh}
+#rate{border-left:1px solid #fff9;padding-left:1.9vh}
+#hud.inside #rate{border-left:0;padding-left:0}
+#hud.airport #alt{padding-left:1.9vh}
+#hud.airport #pad{left:4.8vw}
+@media(max-aspect-ratio: 17/10){#advice{top:15.5vh;left:50%;font-size:2.8vh;max-width:60vw}#hud.airport #meters{font-size:3.3vh;left:46%}#hud.inside.airport #meters{left:24%}#message{font-size:2.73vh}#modes button{padding:1.9vh 2vh}}
+</style>
+</head>
+<body>
+<section id="menu">
+    <div id="tag">RWY 36　/　ALPINE AIR</div>
+    <h1>스카이<span>라인</span></h1>
+    <nav id="modes" aria-label="비행 모드">
+        <button data-mode="route" aria-pressed="true">공항 운항</button>
+        <button data-mode="landing" aria-pressed="false">착륙 연습</button>
+        <button data-mode="rings" aria-pressed="false">링 도전</button>
+    </nav>
+    <p id="message"></p>
+    <div id="options">
+        <button id="daytime"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1"/></svg><span>낮</span></button>
+        <button id="wind"><svg viewBox="0 0 24 24"><path d="M2 9h13a3 3 0 1 0-3-3M2 13h17a2 2 0 1 1-2 2M5 17h6a2 2 0 1 1-2 2"/></svg><span>무풍</span></button>
+        <button id="guide">조종 안내</button>
+    </div>
+    <div id="actions">
+    <button id="start" disabled><span id="action">비행 준비 중</span><svg viewBox="0 0 24 24"><path d="M3 12H21M14 5l7 7-7 7"/></svg></button>
+    <button id="home" hidden>메뉴</button>
+    </div>
+    <div id="best"><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM5 5H2q0 7 4 7M19 5h3q0 7-4 7M12 15v5M7 21h10"/></svg>최고 기록 <b id="record"></b></div>
+</section>
+<section id="help" hidden>
+    <article>
+        <div class="help-title"><strong>비행 가이드</strong><button id="dismiss">닫기</button></div>
+        <div id="instructions"></div>
+    </article>
+</section>
+<section id="hud" hidden>
+    <div id="ops">
+        <div id="status"><span id="phase">이륙 대기</span><b id="distance">RWY 36</b></div>
+        <div id="advice"></div>
+        <div id="windReadout"></div>
+        <div id="guidance" hidden>
+            <div id="papi"><em></em><em></em><em></em><em></em></div>
+            <strong id="slope"></strong><span id="centerline"></span>
+        </div>
+        <div id="thrust" role="slider" tabindex="0" aria-label="추력" aria-valuemin="0" aria-valuemax="100">
+            <span>추력</span><b id="percent">0%</b>
+            <div id="rail"><div id="fill"></div><div id="lever"></div></div>
+        </div>
+        <div id="switches">
+            <button id="gear">기어 <b>내림</b></button>
+            <button id="flaps">플랩 <b>15°</b></button>
+        </div>
+        <button id="brake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M5 4a11 11 0 0 0 0 16M19 4a11 11 0 0 1 0 16M12 8v5M12 16h.1"/></svg>브레이크</button>
+    </div>
+    <div id="stats"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span id="hits">0</span><small>/ 20</small><span id="score">0</span></div>
+    <div id="track"><i id="progress"></i></div>
+    <svg id="bank" viewBox="0 0 280 110"><path d="M24 49v6h76m80 0h76v-6M60 16h40m80 0h40M60 94h40m80 0h40" stroke-dasharray="7 3"/></svg>
+    <svg id="sight" viewBox="0 0 60 25"><path d="M2 12h21l7 6 7-6h21M30 3v6"/></svg>
+    <svg id="vector" viewBox="0 0 48 27" aria-label="진행 방향"><circle cx="24" cy="14" r="7"/><path d="M2 14h15m14 0h15M24 7V1"/></svg>
+    <div id="notice"></div>
+    <div id="meters"><b id="speed">140</b><small>KM/H</small><b id="alt">28</b><small>M</small><b id="rate">0.0</b><small>M/S</small></div>
+    <div id="pad"><div id="nub"></div></div>
+    <button id="boost"><svg viewBox="0 0 24 24"><path d="m5 12 7-6 7 6M5 19l7-6 7 6"/></svg>BOOST<div><i id="fuel"></i></div></button>
+    <button id="view"><svg viewBox="0 0 24 24"><path d="M3 6h5l1-2h6l1 2h5a1 1 0 0 1 1 1v11H2V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12" r="4"/></svg><span id="viewLabel">조종석</span></button>
+    <button id="pause" aria-label="일시 정지"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M8 5v14M16 5v14"/></svg></button>
+</section>
+<button id="sound" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="soundIcon" d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg></button>
+<script src="game.js"></script>
+</body>
+</html>
