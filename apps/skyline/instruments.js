@@ -1,3 +1,4 @@
+import {legs} from './career.js'
 import {ARRIVAL,LENGTH,glideError,heightAGL,rotationSpeed,papiWhites,flapSwitch,gearSwitch} from './operations.js'
 import {clamp} from './dynamics.js'
 
@@ -52,13 +53,15 @@ export function showResult(s,mode,wind,event,paused){
     $('home').hidden=false
     $('tag').textContent=event.end
     $('action').textContent=paused?'계속 비행':event.success?'다시 비행':'다시 도전'
-    const key=bestKey(mode,wind)
-    let record=Number(localStorage.getItem(key))||0
-    if(!paused&&(rings||event.success)){
-        record=max(s.score,record)
-        localStorage.setItem(key,record)
+    if(mode!=='tour'){
+        const key=bestKey(mode,wind)
+        let record=Number(localStorage.getItem(key))||0
+        if(!paused&&(rings||event.success)){
+            record=max(s.score,record)
+            try {localStorage.setItem(key,record)} catch {}
+        }
+        $('record').textContent=record.toLocaleString()+' 점'
     }
-    $('record').textContent=record.toLocaleString()+' 점'
     if(rings){
         $('message').innerHTML='링 통과　'+s.hits+' / 20　　 '+s.score.toLocaleString()+' 점<br>비행 시간　'+s.elapsed.toFixed(1)+' 초'
     }else if(event.success){
@@ -114,7 +117,9 @@ export function missionHud(s) {
     const [prompt,alert]=advice(s)
     text('advice',prompt)
     $('advice').classList.toggle('warn',Boolean(alert))
-    text('windReadout',s.wind?'측풍　→　'+(s.drift||2.6).toFixed(1)+' m/s':'RWY 36　·　무풍')
+    const route=s.mode==='tour'?legs[s.leg]:null
+    const label=route?route.from.code+' → '+route.to.code+'　·　':''
+    text('windReadout',label+(s.wind?'측풍 → '+(s.drift||2.6).toFixed(1)+' m/s':route?'무풍':'RWY 36　·　무풍'))
     $('guidance').hidden=!final
     if(final) {
         const white=papiWhites(s)

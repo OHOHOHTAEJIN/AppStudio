@@ -71,7 +71,7 @@ export function makeTrails(scene) {
         jet.updateMatrixWorld()
         for(let side=0;side<2;side++){
             const h=history[side]
-            const p=new T.Vector3(side?5.18:-5.18,.078,2.55).applyMatrix4(jet.matrixWorld)
+            const p=new T.Vector3(side?5.18:-5.18,.078,(s.plane?.tip??2.5)+.05).applyMatrix4(jet.matrixWorld)
             if(!h.length||h[0].distanceToSquared(p)>.54){
                 h.unshift(p)
                 if(h.length>count)h.pop()

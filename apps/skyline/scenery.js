@@ -103,6 +103,7 @@ const lakeFS = skyGLSL + stretchUniform + mapUV + `
 varying vec3 world;
 varying vec4 proj;
 uniform sampler2D alpine,detail,mirror;
+uniform vec3 sea;
 uniform float clock;
 uniform vec3 jetPosition;
 void main(){
@@ -121,6 +122,7 @@ void main(){
     vec2 q=proj.xy/proj.w*.5+.5+w*vec2(.28,.74);
     vec3 refl=texture2D(mirror,clamp(q,.002,.998)).rgb;
     vec3 bed=texture2D(alpine,mapUV(world+vec3(w.x,0.,w.y)*8.)).rgb;
+    if(sea.b>0.)bed=sea*(.78+.35*texture2D(detail,uv*.003).b);
     vec3 c=mix(twilight(bed)*vec3(.84,1.04,1.16),refl,fresnel);
     float lit=smoothstep(.19,.29,bed.g);
     float sunDot=clamp(dot(sun,reflected),0.,1.);
@@ -215,7 +217,7 @@ export async function makeScenery(renderer,scene) {
     const uniforms={
         panorama:{value:panorama},alpine:{value:alpine},pine:{value:pine},detail:{value:detail},
         stretch:{value:1},dusk:{value:0},travel:{value:0},clock:{value:0},mirror:{value:lakeTarget.texture},reflected:{value:reflected},
-        jetPosition:{value:new T.Vector3()}
+        sea:{value:new T.Color(0)},jetPosition:{value:new T.Vector3()}
     }
     const material=(vertexShader,fragmentShader,side=T.DoubleSide)=>new T.ShaderMaterial({
         uniforms,vertexShader,fragmentShader,side
@@ -227,7 +229,17 @@ export async function makeScenery(renderer,scene) {
             gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);
         }`,skyGLSL+`
         varying vec3 dir;
-        void main(){gl_FragColor=vec4(skyColor(normalize(dir)),1.);}
+        uniform vec3 sea;
+        void main(){
+            vec3 v=normalize(dir);
+            vec3 c=skyColor(v);
+            if(sea.b>0.){
+                vec3 horizon=mix(vec3(.81,.85,.91),vec3(.2,.27,.46),dusk);
+                float light=pow(max(0.,dot(v,normalize(vec3(.37,.13,-1.)))),18.);
+                c=mix(horizon,c,smoothstep(.03,.26,v.y))+vec3(.45,.22,.07)*light;
+            }
+            gl_FragColor=vec4(c,1.);
+        }
     `,T.BackSide))
     sky.frustumCulled=false
     sky.renderOrder=5
@@ -251,15 +263,16 @@ export async function makeScenery(renderer,scene) {
     // 수면 반사에는 배경만 사용한다. 기체와 HUD는 기본 카메라에만 보인다.
     const mirrorCam=new T.PerspectiveCamera()
     const target=new T.Vector3(), up=new T.Vector3(0,1,0)
-    function update(cam,jet,clock,t,airport=false,dusk=false) {
+    function update(cam,jet,clock,t,airport=false,dusk=false,route=null) {
         const scale=airport?STRETCH:1
+        uniforms.sea.value.setHex(route?route.to.sea:0,T.LinearSRGBColorSpace)
         uniforms.stretch.value=scale
         uniforms.dusk.value=Number(dusk)
         for(const {land,grove,start,end} of tiles) {
-            land.visible=start*scale<t+630 && end*scale>t-190
+            land.visible=!route&&start*scale<t+630 && end*scale>t-190
             const mesh=land.geometry
             mesh.index=start*scale-t>145?mesh.userData.far:mesh.userData.close
-            grove.visible=start*scale<t+325 && end*scale>t-180
+            grove.visible=!route&&start*scale<t+325 && end*scale>t-180
         }
         uniforms.travel.value=t
         uniforms.clock.value=clock

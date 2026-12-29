@@ -77,6 +77,9 @@ i{display:block;background:#ffbf39;height:100%;position:relative}
 #help{z-index:9;display:grid;place-items:center;background:#030b17bf}
 #help article{width:min(84vw,143vh);background:#102338f7;border-radius:3vh;padding:4vh 5vh;border:1px solid #577183}
 .help-title{justify-content:space-between;font-size:4.2vh}
+#policySwitch{margin-left:auto;margin-right:3vh;background:none;font-size:2.73vh;padding:1.5vh;color:#d2ecff;text-decoration:underline;text-underline-offset:.6vh}
+#policy{font-weight:400;line-height:1.6;font-size:3.1vh;color:#e5f2fc}
+#policy b{display:block;color:#ffcd6d;margin:2.5vh 0 .5vh}
 #instructions{display:grid;grid-template-columns:1fr 1fr;gap:3.2vh 5vh;margin:3vh 0 1vh}
 #instructions div{color:#dae6f1;font-weight:400;line-height:1.55;font-size:2.84vh}
 #instructions b{display:block;color:#ffcd6d;margin-bottom:.5vh;font-size:3.04vh}
@@ -117,6 +120,65 @@ i{display:block;background:#ffbf39;height:100%;position:relative}
 #hud.airport #alt{padding-left:1.9vh}
 #hud.airport #pad{left:4.8vw}
 @media(max-aspect-ratio: 17/10){#advice{top:15.5vh;left:50%;font-size:2.8vh;max-width:60vw}#hud.airport #meters{font-size:3.3vh;left:46%}#hud.inside.airport #meters{left:24%}#message{font-size:2.73vh}#modes button{padding:1.9vh 2vh}}
+
+/* 항로표와 격납고 */
+body{font-family:"Noto Sans CJK KR","Noto Sans KR",sans-serif;word-break:keep-all}
+#menu #tag{letter-spacing:.12vh}
+h1{transform:none;font-weight:700}
+#extras,#terminal header,.switcher,.mapCaption,#extras button,#spec div,#terminal header button{display:flex;align-items:center}
+#extras{position:absolute;right:calc(5vw + 11vh);top:max(4.6vh,env(safe-area-inset-top));gap:1.5vh}
+#modes[hidden]~#extras{display:none}
+#extras button,#back,.switcher button{background:#081c32e8;border:1px solid #d6ecff45;border-radius:1.5vh;justify-content:center;height:9vh;min-height:32px;padding:0 2.8vh;gap:1.6vh;font-size:2.9vh}
+#extras svg,#back svg{width:4vh;height:4vh;color:#ffca69}
+#terminal{z-index:3;background:#071a2e;font-size:3vh;font-weight:500;font-variant-numeric:tabular-nums}
+#terminal article{height:100%}
+#terminal.hangar{background:linear-gradient(90deg,#06172bf7 0%,#06172bde 26%,transparent 62%)}
+#terminal header{position:absolute;left:5vw;right:calc(5vw + 11vh);top:4.6vh;gap:2.5vh}
+#back{padding:0;width:10vh}
+h2,h3{font-weight:700;line-height:1.25;letter-spacing:-.02em;margin:0}
+h2{font-size:4.1vh}
+#balance{margin-left:auto;background:#091c33e8;padding:1.5vh 2.5vh;border-radius:1.5vh;color:#ffd580;font-weight:700}
+.brief{position:absolute;left:5vw;top:19vh;width:33vw;height:59vh;display:flex;flex-direction:column;align-items:flex-start}
+.brief small{font-size:2.9vh;color:#ffcc68;font-weight:700}
+h3{font-size:min(6.5vh,3.75vw);margin:1.2vh 0}
+#pair{font-size:min(5.6vh,3.15vw);white-space:nowrap}
+#terminal p{color:#d6e8f7;font-size:2.95vh;line-height:1.55;margin:.5vh 0 2.6vh;text-shadow:none}
+#conditions{white-space:pre-line}
+#place,#legBest{font-size:2.8vh;margin-bottom:1.2vh}
+#legBest{color:#8cdeb9}
+.primary{margin-top:auto;min-width:23vw;height:10vh;min-height:34px;border-radius:1.5vh;font-size:3.2vh;background:#ffbd45;color:#071b33;padding:0 3vh;font-weight:700}
+.primary:disabled{background:#213c54;color:#c4d7e6}
+#chart{position:absolute;right:5vw;width:54vw;height:57vh;top:19vh;display:flex;flex-direction:column;justify-content:center}
+#map{width:100%;height:49vh;stroke:none;fill:none;overflow:visible}
+.mapCaption{justify-content:space-between;color:#c4d7e6;border-top:1px solid #88b3d642;padding-top:2vh;font-size:2.8vh}
+.switcher{position:absolute;left:5vw;right:5vw;bottom:5vh;gap:.6vw}
+.switcher button{flex:1;padding:0;height:11vh;color:#c6d7e5;font-size:2.8vh;background:#0b233b}
+.switcher button[aria-pressed=true]{color:#142538;background:#ffd074;border-color:#ffd074}
+#stops button:disabled{color:#90a6bb;background:#10283f}
+#stops button.done:not([aria-pressed=true]){color:#88e2b8}
+#stops svg{width:2.5vh;height:2.5vh;vertical-align:middle;margin-left:.25vw}
+#models button span{display:inline-block;width:2vh;height:2vh;margin-right:1.4vh;border-radius:50%}
+#orbit{position:absolute;left:39vw;right:3vw;top:16vh;bottom:18vh;display:flex;justify-content:center;align-items:flex-end;cursor:grab}
+#orbit span{font-size:2.55vh;padding:1vh 2vh;background:#07182dc9;border-radius:1vh;pointer-events:none}
+#spec{width:26vw;font-size:2.6vh}
+#spec div{gap:2vh;margin-bottom:1.15vh}
+#spec i{width:100%;height:1.1vh;background:#45596c;flex:1}
+#spec b{display:block;background:#c0e5fa;height:100%}
+#spec strong{min-width:7vh;text-align:right}
+#purchaseInfo{margin-top:1vh;font-size:2.5vh;color:#fff}
+#shop .brief{height:61vh}
+#terminal button:focus-visible,#extras button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-aspect-ratio: 17/10){
+    #extras button{padding:0 1.4vh;font-size:2.5vh;gap:1vh}
+    #chart{width:50vw}
+    #journey .brief{width:39vw}
+    #place,#legBest,#terminal p,#purchaseInfo,.mapCaption{font-size:min(2.65vh,1.8vw)}
+    #pair{font-size:3.55vw}
+    .switcher button{font-size:2.4vh}
+    #spec{width:31vw}
+    #stops svg{width:1.75vh;height:1.75vh}
+    #menu #tag{font-size:2vh}
+}
 </style>
 </head>
 <body>
@@ -138,12 +200,58 @@ i{display:block;background:#ffbf39;height:100%;position:relative}
     <button id="start" disabled><span id="action">비행 준비 중</span><svg viewBox="0 0 24 24"><path d="M3 12H21M14 5l7 7-7 7"/></svg></button>
     <button id="home" hidden>메뉴</button>
     </div>
+    <nav id="extras" aria-label="투어와 기체">
+        <button id="openTour"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>세계 투어</button>
+        <button id="openShop"><svg viewBox="0 0 24 24"><path d="M2 21V8l10-5 10 5v13M5 21v-9h14v9M5 16h14M5 20h14"/></svg>기체 상점</button>
+    </nav>
     <div id="best"><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM5 5H2q0 7 4 7M19 5h3q0 7-4 7M12 15v5M7 21h10"/></svg>최고 기록 <b id="record"></b></div>
+</section>
+<section id="terminal" hidden>
+    <header>
+        <button id="back" aria-label="메뉴로 돌아가기"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <h2 id="terminalName"></h2>
+        <span id="balance" aria-live="polite"></span>
+    </header>
+    <article id="journey" hidden>
+        <div class="brief">
+            <small id="sector"></small>
+            <h3 id="pair"></h3>
+            <p id="conditions"></p>
+            <div id="place"></div>
+            <div id="legBest"></div>
+            <button class="primary" id="depart">이륙 준비</button>
+        </div>
+        <div id="chart">
+            <svg id="map" viewBox="0 0 1080 452" role="img" aria-label="세계 일주 비행 경로"></svg>
+            <div class="mapCaption"><span id="visited"></span><span id="mileage"></span></div>
+        </div>
+        <div class="switcher" id="stops" aria-label="여정 선택"></div>
+    </article>
+    <article id="shop" hidden>
+        <div class="brief">
+            <small id="serial"></small>
+            <h3 id="model"></h3>
+            <p id="shape"></p>
+            <div id="spec"></div>
+            <button class="primary" id="buy"></button>
+            <div id="purchaseInfo" role="status"></div>
+        </div>
+        <div id="orbit" aria-label="손가락으로 기체 돌려보기"><span>좌우로 밀어 기체 회전</span></div>
+        <div class="switcher" id="models" aria-label="기체 선택"></div>
+    </article>
 </section>
 <section id="help" hidden>
     <article>
-        <div class="help-title"><strong>비행 가이드</strong><button id="dismiss">닫기</button></div>
+        <div class="help-title"><strong id="guideHeading">비행 가이드</strong><button id="policySwitch">개인정보처리방침</button><button id="dismiss">닫기</button></div>
         <div id="instructions"></div>
+        <div id="policy" hidden>
+            <b>스카이라인 1.3.0 · infor-ce</b>
+            오프라인 게임으로, 앱에서 개인정보를 수집하거나 제3자에게 제공하지 않습니다. 회원 가입, 광고, 추적, 분석, 현금 결제가 없습니다.
+            <b>기기에 저장되는 기록</b>
+            최고 점수, 투어 진도, 크레딧, 보유 및 장착 기체를 기기에 저장해 다음 게임에서 불러옵니다. 서버로 전송하지 않습니다. Android 설정에서 앱 → 스카이라인 → 저장공간 → 데이터 삭제를 선택하거나 앱을 제거하면 기록이 삭제되며 복구할 수 없습니다.
+            <b>고객지원 · fjscj2933@gmail.com</b>
+            직접 보내신 이메일 주소와 문의 내용은 답변에만 사용하며 법령상 보관 의무가 없다면 처리 후 삭제합니다.
+        </div>
     </article>
 </section>
 <section id="hud" hidden>

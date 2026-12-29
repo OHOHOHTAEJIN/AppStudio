@@ -1,3 +1,6 @@
+import {fleet,legs,canFly,loadCareer,saveCareer,award,points} from './career.js'
+import {terminal} from './terminal.js'
+import {makeTour} from './worldTour.js'
 import {newMission,flyMission,airportTerrain,gearSwitch,flapSwitch,heightAGL} from './operations.js'
 import {bindControls,missionHud,showMenu,showGuide,showResult} from './instruments.js'
 import {makeAirport} from './airport.js'
@@ -28,7 +31,9 @@ async function setup(){
     resize()
     const world=await makeScenery(r,scene)
     const airport=await makeAirport(scene,world.detail)
-    const fieldHeight=airportTerrain(world.heightAt)
+    const tour=makeTour(scene,world.detail)
+    const alpine=airportTerrain(world.heightAt)
+    const fieldHeight=(x,t)=>mode==='tour'?tour.heightAt(x,t):alpine(x,t)
     const aircraft=makeAircraft(world.panorama),jet=aircraft.jet
     jet.traverse(m=>m.layers.set(1))
     scene.add(jet)
@@ -45,8 +50,34 @@ async function setup(){
     let axisX=0,axisY=0,boost=false,pointer=null,keys={},ox=0,oy=0
     const controls=bindControls(()=>s)
     const mission=()=>mode!=='rings'
-    const reset=()=>{s=mission()?newMission(mode,wind):newFlight()}
+    let leg=0,nextLeg=null,normal=null
+    const career=loadCareer(localStorage)
+    const save=()=>saveCareer(localStorage,career)
+    aircraft.select(career.active)
+    function startTour(index){
+        if(!canFly(career,index))return
+        normal={mode,wind,dusk}
+        leg=index
+        mode='tour'
+        wind=legs[leg].wind
+        dusk=legs[leg].dusk
+        tour.set(leg)
+        start()
+    }
+    const panels=terminal(career,save,aircraft.select,startTour,requestDraw)
+    function reset(){
+        s=mission()?newMission(mode,wind):newFlight()
+        Object.assign(s,{mode,plane:fleet[career.active]})
+        if(mode==='tour')s.leg=leg
+    }
     function menu(){
+        if(mode==='tour'){
+            mode=normal.mode
+            wind=normal.wind
+            dusk=normal.dusk
+            tour.set(null)
+        }
+        nextLeg=null
         state='menu'
         reset()
         showMenu(mode,wind,dusk)
@@ -57,9 +88,20 @@ async function setup(){
     }
     $('daytime').onclick=()=>{dusk=!dusk;menu()}
     $('wind').onclick=()=>{wind=!wind;menu()}
-    $('guide').onclick=()=>showGuide(mode)
+    function policy(open){
+        $('policy').hidden=!open
+        $('instructions').hidden=open
+        $('policySwitch').textContent=open?'비행 가이드':'개인정보처리방침'
+        $('guideHeading').textContent=open?'개인정보처리방침':'비행 가이드'
+    }
+    $('guide').onclick=()=>{policy(false);showGuide(mode)}
+    $('policySwitch').onclick=()=>policy($('policy').hidden)
     $('dismiss').onclick=()=>{$('help').hidden=true}
-    $('home').onclick=menu
+    $('home').onclick=()=>{
+        const map=mode==='tour'&&nextLeg===null
+        menu()
+        if(map)panels.journey(leg)
+    }
     $('sound').onclick=()=>{
         sound=!sound
         $('sound').setAttribute('aria-label',sound?'소리 끄기':'소리 켜기')
@@ -76,13 +118,35 @@ async function setup(){
         state=paused?'paused':'over'
         boost=false;keys={};resetPad();controls.clear()
         audio.mute()
+        const bonus=paused?0:award(career,s,event)
+        const saved=!bonus||save()
         showResult(s,mode,wind,event,paused)
+        if(bonus){
+            $('message').innerHTML+='<br><strong>비행 보상　+'+points(bonus)+'</strong>　'+(saved?'잔액 '+points(career.credits):'저장 공간을 확인하세요.')
+        }
+        if(mode==='tour'){
+            $('home').textContent='세계 지도'
+            $('record').textContent=(career.scores[leg]||0)+' 점'
+            if(event.success){
+                const last=leg===legs.length-1
+                nextLeg=last?leg:leg+1
+                $('tag').textContent=last?'세계 일주 완료':legs[leg].to.name+' 도착 · 다음 구간 개방'
+                $('action').textContent=last?'완주 기록':'다음 구간'
+                $('home').textContent='메뉴'
+            }
+        }else $('home').textContent='메뉴'
     }
     window.pauseFlight=()=>stop({end:'일시 정지'},true)
     $('pause').onclick=window.pauseFlight
     document.onvisibilitychange=()=>{if(document.hidden)window.pauseFlight()}
     window.onblur=window.pauseFlight
     function start(){
+        if(nextLeg!==null){
+            const id=nextLeg
+            menu()
+            panels.journey(id)
+            return
+        }
         frameCount=period=0
         if(sound)audio.start()
         if(state!=='paused'){
@@ -106,6 +170,12 @@ async function setup(){
     $('view').onclick=switchView
     $('start').onclick=start
     window.onkeydown=e=>{
+        if(e.repeat&&e.code==='Enter'){e.preventDefault();return}
+        if(e.code==='Enter'&&e.target.matches('button')&&state!=='fly')return
+        if(panels.tab){
+            if(panels.keyboard(e.code))e.preventDefault()
+            return
+        }
         if(e.repeat)return
         if(!$('help').hidden){
             if(e.code==='Escape')$('help').hidden=true
@@ -190,7 +260,8 @@ async function setup(){
     function placeCamera(time,front){
         const pilot=inside&&!front
         const ground=mission()&&s.phase!=='air'
-        const parked=front&&mode==='route'
+        const shop=panels.tab==='shop'
+        const parked=front&&(mode==='route'||shop)
         jet.visible=!pilot
         if(front){
             const range=clamp(2.1/cam.aspect,1,1.67)
@@ -198,17 +269,20 @@ async function setup(){
                 jet.position.set(0,apronPose.y,-24)
                 jet.rotation.set(0,0,0)
                 cam.fov=47
-                cam.position.set((-12+.76*sin(time*.33))*range,8.83,-24+8.9*range)
+                if(shop){
+                    const a=-.86+panels.angle+.52*sin(time*.35)
+                    cam.position.set(sin(a)*15*range,12.3,-24+cos(a)*15*range)
+                }else cam.position.set((-12+.76*sin(time*.33))*range,8.83,-24+8.9*range)
                 cam.lookAt(0,5.68,-24)
             }else{
-                const t=mode==='landing'?2770:0
+                const t=mode==='landing'?2770:mode==='tour'?2120:0
                 jet.position.set(0,44+.25*sin(time*.73),-t)
                 jet.rotation.set(.045,.048,.14+.052*sin(time*.67),'YXZ')
                 cam.fov=53.5
                 cam.position.set((-11.4+.89*sin(.26*time))*range,47.44,10.8*range-t)
                 cam.lookAt(0,44,-t)
             }
-            cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.208,-innerHeight*.05,innerWidth,innerHeight)
+            cam.setViewOffset(innerWidth,innerHeight,-innerWidth*(shop?.18:.208),-innerHeight*(shop?0:.05),innerWidth,innerHeight)
         }else{
             if(cam.view?.enabled)cam.clearViewOffset()
             const charge=mission()?max(0,(s.power-.72)*2.25):s.power
@@ -245,7 +319,7 @@ async function setup(){
         cockpit(s,pilot)
         trails(jet,s,!pilot&&!front&&!ground)
         aircraft.update(time,front?.055:mission()?max(.02,(s.power-.47)*1.8):s.power,
-            front?0:s.bank,front?0:s.pitch,front?Number(mission()):s.gear,front?.5:s.flap,dusk)
+            front?0:s.bank,front?0:s.pitch,front?Number(mission()||shop):s.gear,front?.5:s.flap,dusk)
     }
     function render(time){
         const front=state==='menu'||state==='over'
@@ -254,8 +328,10 @@ async function setup(){
             gate.visible=!mission()&&!front&&i>=s.next&&i<s.next+3
             gate.material.uniforms.highlight.value=i===s.next?1:0
         })
-        airport(front?(mode==='landing'?{...s,t:2770,x:0,y:44}:apronPose):s,time,mission(),dusk,front&&mode==='route')
-        world.update(cam,jet,time,-jet.position.z,mission(),dusk)
+        const shop=panels.tab==='shop'
+        const pose=front?(mode==='tour'&&!shop?{...s,t:2120,x:0,y:44}:mode==='landing'&&!shop?{...s,t:2770,x:0,y:44}:apronPose):s
+        airport(pose,time,mission()||shop,dusk,front&&(mode==='route'||shop))
+        world.update(cam,jet,time,-jet.position.z,mission()||shop,dusk,mode==='tour'?legs[leg]:null)
         r.render(scene,cam)
     }
     let last=performance.now(),pending=false,frameCount=0,period=0
@@ -280,6 +356,7 @@ async function setup(){
                 }
             }
         }
+        if(panels.tab==='journey')return
         render(state==='menu'?now*.001:s.elapsed)
         if(state==='menu'||state==='fly')requestDraw()
     }
